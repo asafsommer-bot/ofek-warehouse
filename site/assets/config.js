@@ -21,8 +21,11 @@ window.SITE = {
     email: "asaf@ofek-yachts.co.il",
     phone: "054-5886689"
   },
-  // ניוזלטר ActiveTrail – קישור לדף ההרשמה (ייווצר ב-ActiveTrail)
-  newsletterUrl: "",
+  // ניוזלטר ActiveTrail – הטופס עצמו נמצא בקובץ newsletter-form.html (קוד ההטמעה מ-ActiveTrail).
+  // ריק = כפתור "להרשמה במייל". הטופס מוצג בתוך החלון באתר;
+  // אם הוא לא נטען יפה – לשנות את newsletterEmbed ל-false ויופיע כפתור שפותח אותו בחלון חדש.
+  newsletterUrl: "newsletter-form.html",
+  newsletterEmbed: true,
   // מדידה – נטען רק אחרי הסכמת המבקר לעוגיות. להשאיר ריק עד שיהיו מזהים.
   googleAnalyticsId: "",             // למשל G-XXXXXXX
   metaPixelId: "",

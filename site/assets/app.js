@@ -102,14 +102,19 @@
       '<h2 id="nl-title">הניוזלטר של אופק יאכטות</h2>' +
       "<p>יאכטות חדשות, אירועים ופריטים שמגיעים למחסן – אחת לכמה זמן, בלי הצפות.</p>" +
       (S.newsletterUrl
-        ? '<a class="btn btn-navy" href="' + esc(S.newsletterUrl) + '" target="_blank" rel="noopener">להרשמה</a>'
-        : '<a class="btn btn-navy" href="' + mailLink("הרשמה לניוזלטר", "אשמח להצטרף לניוזלטר של אופק יאכטות.\nשם:\n") + '">להרשמה במייל</a>') +
+        ? (S.newsletterEmbed !== false
+            ? '<div class="nl-frame"><iframe data-src="' + esc(S.newsletterUrl) + '" title="טופס הרשמה לניוזלטר" loading="lazy"></iframe></div>' +
+              '<p class="small">הטופס לא נטען? <a href="' + esc(S.newsletterUrl) + '" target="_blank" rel="noopener">להרשמה בחלון חדש</a></p>'
+            : '<a class="btn btn-navy" href="' + esc(S.newsletterUrl) + '" target="_blank" rel="noopener">להרשמה</a>')
+        :'<a class="btn btn-navy" href="' + mailLink("הרשמה לניוזלטר", "אשמח להצטרף לניוזלטר של אופק יאכטות.\nשם:\n") + '">להרשמה במייל</a>') +
       '<p class="small">ההרשמה מהווה הסכמה לקבלת דיוור שיווקי. אפשר להסיר את עצמכם בכל עת. <a href="privacy.html">מדיניות פרטיות</a></p>' +
       "</div>";
     document.body.appendChild(back);
     var lastFocus = null;
     function open() {
       lastFocus = document.activeElement;
+      var fr = back.querySelector("iframe[data-src]");
+      if (fr && !fr.src) fr.src = fr.getAttribute("data-src"); // טוען את טופס ActiveTrail רק כשפותחים את החלון
       back.classList.add("open");
       back.querySelector(".close").focus();
       store("nl_seen", "1");
@@ -121,8 +126,7 @@
     back.querySelector(".close").addEventListener("click", close);
     back.addEventListener("click", function (e) { if (e.target === back) close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && back.classList.contains("open")) close(); });
-    document.querySelectorAll("[data-open-newsletter]").forEach(function (b) { b.addEventListener("click", open); });
-    if (!store("nl_seen")) setTimeout(function () { if (!store("nl_seen") && !document.querySelector(".cookie.open")) open(); }, 12000);
+    document.querySelectorAll("[data-open-newsletter]").forEach(function (b) { b.addEventListener("click", open); });    if (!store("nl_seen")) setTimeout(function () { if (!store("nl_seen") && !document.querySelector(".cookie.open")) open(); }, 12000);
   }
 
   /* ---------- עוגיות ומדידה ---------- */
