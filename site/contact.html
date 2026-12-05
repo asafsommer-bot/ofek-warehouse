@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.google-analytics.com https://www.facebook.com; frame-src 'none'; object-src 'none'; base-uri 'self'">
+<title>מחפשים משהו? | המחסן של אופק יאכטות</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="contact">
+<a class="skip" href="#main">דילוג לתוכן</a>
+<div id="site-header"></div>
+<main id="main" class="wrap page">
+  <h1>מחפשים פריט שלא מופיע באתר?</h1>
+  <p>רק חלק מהמלאי שלנו עלה לאתר. ספרו לנו מה אתם מחפשים, ואם זה במחסן – נחזור אליכם.</p>
+  <p>הפרטים נשלחים ישירות לוואטסאפ או למייל שלנו, ואינם נשמרים באתר. אם יש לכם תמונה של הפריט, צרפו אותה בהודעה.</p>
+
+  <form id="look-form" class="form" novalidate onsubmit="return false">
+    <div class="row">
+      <div><label for="name">שם <span aria-hidden="true">*</span></label><input id="name" name="name" autocomplete="name" required aria-required="true"></div>
+      <div><label for="phone">טלפון <span class="hint">(לא חובה)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+    </div>
+    <div><label for="what">מה אתם מחפשים? <span aria-hidden="true">*</span></label><textarea id="what" name="what" required aria-required="true"></textarea></div>
+    <div class="row">
+      <div><label for="boat">דגם הסירה <span class="hint">(לא חובה)</span></label><input id="boat" name="boat" placeholder="למשל Bavaria Cruiser 46, 2016"></div>
+      <div><label for="pn">מק"ט <span class="hint">(אם ידוע)</span></label><input id="pn" name="pn" dir="ltr"></div>
+    </div>
+    <p id="form-error" class="form-error" role="alert"></p>
+    <div class="send">
+      <button type="button" id="send-wa" class="btn btn-wa">שליחה בוואטסאפ</button>
+      <button type="button" id="send-mail" class="btn btn-line">שליחה במייל</button>
+    </div>
+  </form>
+</main>
+<div id="site-footer"></div>
+<script src="assets/config.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

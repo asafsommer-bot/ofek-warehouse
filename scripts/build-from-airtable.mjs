@@ -1,0 +1,109 @@
+// מושך את המוצרים שפורסמו מ-Airtable, מוריד תמונות, ובונה את קבצי הנתונים של האתר.
+// רץ אוטומטית ב-GitHub Actions. דורש משתנה סביבה AIRTABLE_TOKEN (קריאה בלבד).
+import { mkdir, writeFile, rm, readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const BASE = "appmt0x77NKMTiqbX";
+const TABLE = "tblEVIOdaDgSgOmtI";
+const SITE_DIR = "site";
+const SITE_URL = (process.env.SITE_URL || "").replace(/\/$/, "");
+const TOKEN = process.env.AIRTABLE_TOKEN;
+if (!TOKEN) { console.error("Missing AIRTABLE_TOKEN"); process.exit(1); }
+
+// רק השדות הציבוריים נמשכים – שדות פנימיים (כמות, מיקום, הערות) לא יוצאים מ-Airtable.
+const F = {
+  name: "שם המוצר", status: "סטטוס", images: "תמונות", brand: "יצרן", category: "קטגוריה",
+  priceType: "סוג מחיר", listPrice: "מחיר מחירון", price: "מחיר", condition: "מצב",
+  warranty: "אחריות", partNumber: 'מק"ט יצרן', nameEn: "שם באנגלית", description: "תיאור קצר",
+  fits: "מתאים לדגמים", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה"
+};
+
+async function fetchAll() {
+  const out = [];
+  let offset;
+  do {
+    const u = new URL(`https://api.airtable.com/v0/${BASE}/${TABLE}`);
+    u.searchParams.set("filterByFormula", `{${F.status}}='פורסם'`);
+    u.searchParams.set("pageSize", "100");
+    Object.values(F).forEach(f => u.searchParams.append("fields[]", f));
+    if (offset) u.searchParams.set("offset", offset);
+    const r = await fetch(u, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    if (!r.ok) throw new Error(`Airtable ${r.status}: ${await r.text()}`);
+    const j = await r.json();
+    out.push(...j.records);
+    offset = j.offset;
+  } while (offset);
+  return out;
+}
+
+function extFor(type) {
+  return { "image/png": "png", "image/webp": "webp", "image/gif": "gif" }[type] || "jpg";
+}
+
+async function download(url, path) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`image ${r.status}`);
+  await writeFile(path, Buffer.from(await r.arrayBuffer()));
+}
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function main() {
+  const records = await fetchAll();
+  const imgDir = join(SITE_DIR, "images");
+  const pDir = join(SITE_DIR, "p");
+  await rm(imgDir, { recursive: true, force: true });
+  await rm(pDir, { recursive: true, force: true });
+  await mkdir(imgDir, { recursive: true });
+  await mkdir(pDir, { recursive: true });
+
+  const products = [];
+  for (const rec of records) {
+    const f = rec.fields;
+    if (!f[F.name] || f[F.id] == null) continue;
+    if (typeof f[F.qty] === "number" && f[F.qty] <= 0) continue; // כמות 0 = לא מוצג
+    const images = [];
+    for (const [i, a] of (f[F.images] || []).entries()) {
+      const src = a.thumbnails?.large?.url || a.url;
+      const file = `${f[F.id]}-${i + 1}.${extFor(a.type)}`;
+      try { await download(src, join(imgDir, file)); images.push(`images/${file}`); }
+      catch (e) { console.warn(`Image failed for item ${f[F.id]}: ${e.message}`); }
+    }
+    products.push({
+      id: f[F.id], name: f[F.name], nameEn: f[F.nameEn] || "", brand: f[F.brand] || "כללי",
+      category: f[F.category] || "שונות", priceType: f[F.priceType] || "מחיר לפי פנייה",
+      listPrice: f[F.listPrice] ?? null, price: f[F.price] ?? null, condition: f[F.condition] || "",
+      warranty: f[F.warranty] || "", partNumber: f[F.partNumber] || "", description: f[F.description] || "",
+      fits: f[F.fits] || "", images, featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)
+    });
+  }
+
+  await writeFile(join(SITE_DIR, "data", "products.js"),
+    "// קובץ זה נוצר אוטומטית מתוך Airtable – לא לערוך ידנית.\nwindow.PRODUCTS = " + JSON.stringify(products) + ";\n");
+
+  // עמודי שיתוף לכל פריט (תצוגה יפה בפייסבוק ובוואטסאפ) – מפנים לעמוד המוצר
+  for (const p of products) {
+    const target = `../product.html?id=${p.id}`;
+    const image = p.images[0] && SITE_URL ? `${SITE_URL}/${p.images[0]}` : "";
+    const priceText = p.price != null && p.priceType !== "מחיר לפי פנייה" ? ` – ₪${p.price.toLocaleString("he-IL")}` : "";
+    await writeFile(join(pDir, `${p.id}.html`), `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>${esc(p.name)} | המחסן של אופק יאכטות</title>
+<meta property="og:title" content="${esc(p.name + priceText)}">
+<meta property="og:description" content="${esc(p.description || "מהמחסן של אופק יאכטות")}">
+${image ? `<meta property="og:image" content="${esc(image)}">` : ""}
+<meta property="og:locale" content="he_IL">
+<meta http-equiv="refresh" content="0; url=${target}"><link rel="canonical" href="${target}"></head>
+<body><a href="${target}">${esc(p.name)}</a></body></html>`);
+  }
+
+  // מפת אתר לגוגל
+  if (SITE_URL) {
+    const urls = ["", "contact.html", ...products.map(p => `product.html?id=${p.id}`)];
+    await writeFile(join(SITE_DIR, "sitemap.xml"),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+      urls.map(u => `<url><loc>${esc(SITE_URL + "/" + u)}</loc></url>`).join("\n") + "\n</urlset>\n");
+  }
+  console.log(`Built ${products.length} products.`);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

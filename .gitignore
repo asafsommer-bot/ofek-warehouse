@@ -1,0 +1,7 @@
+# מסמכים פנימיים – לא עולים ל-GitHub (המאגר ציבורי)
+CLAUDE.md
+planning-questionnaire.md
+site-plan.md
+.claude/settings.local.json
+.env
+*.local.*
