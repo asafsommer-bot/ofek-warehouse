@@ -8,7 +8,7 @@ const TABLE = "tblEVIOdaDgSgOmtI";
 const SITE_DIR = "site";
 const SITE_URL = (process.env.SITE_URL || "").replace(/\/$/, "");
 const TOKEN = process.env.AIRTABLE_TOKEN;
-if (!TOKEN) { console.error("Missing AIRTABLE_TOKEN"); process.exit(1); }
+if (!TOKEN) { console.warn("AIRTABLE_TOKEN not set yet – publishing the site with the existing product file."); process.exit(0); }
 
 // רק השדות הציבוריים נמשכים – שדות פנימיים (כמות, מיקום, הערות) לא יוצאים מ-Airtable.
 const F = {

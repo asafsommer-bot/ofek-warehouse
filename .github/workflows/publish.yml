@@ -31,7 +31,7 @@ jobs:
       - name: משיכת מוצרים מ-Airtable
         env:
           AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://asafsommer-bot.github.io/ofek-warehouse' }}
         run: node scripts/build-from-airtable.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
