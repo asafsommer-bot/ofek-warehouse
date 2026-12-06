@@ -5,3 +5,6 @@ site-plan.md
 .claude/settings.local.json
 .env
 *.local.*
+
+# קבצים פנימיים – לא עולים למאגר
+internal/
