@@ -12,7 +12,8 @@ if (!TOKEN) { console.warn("AIRTABLE_TOKEN not set yet – publishing the site w
 
 // רק השדות הציבוריים נמשכים – שדות פנימיים (כמות, מיקום, הערות) לא יוצאים מ-Airtable.
 const F = {
-  name: "שם המוצר", status: "סטטוס", images: "תמונות", brand: "יצרן", category: "קטגוריה",
+  name: "שם המוצר", status: "סטטוס", images: "הצילומים שלנו", makerImages: "תמונות יצרן",
+  imageUse: "מה לעשות עם התמונה", brand: "יצרן", category: "קטגוריה",
   priceType: "סוג מחיר", listPrice: "מחיר מחירון", price: "מחיר", condition: "מצב",
   warranty: "אחריות", partNumber: 'מק"ט יצרן', nameEn: "שם באנגלית", description: "תיאור קצר",
   fits: "מתאים לדגמים", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה"
@@ -63,7 +64,11 @@ async function main() {
     if (!f[F.name] || f[F.id] == null) continue;
     if (typeof f[F.qty] === "number" && f[F.qty] <= 0) continue; // כמות 0 = לא מוצג
     const images = [];
-    for (const [i, a] of (f[F.images] || []).entries()) {
+    // תמונות יצרן תמיד ראשונות. הצילומים שלנו – אחריהן, אלא אם סומנו "לזיהוי בלבד" או "בלי תמונה".
+    const use = f[F.imageUse] || "";
+    const ownHidden = use.startsWith("תמונות לזיהוי בלבד") || use === "בלי תמונה";
+    const all = use === "בלי תמונה" ? [] : [...(f[F.makerImages] || []), ...(ownHidden ? [] : (f[F.images] || []))];
+    for (const [i, a] of all.entries()) {
       const src = a.thumbnails?.large?.url || a.url;
       const file = `${f[F.id]}-${i + 1}.${extFor(a.type)}`;
       try { await download(src, join(imgDir, file)); images.push(`images/${file}`); }

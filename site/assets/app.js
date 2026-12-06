@@ -197,6 +197,32 @@
     }).join("");
   }
 
+  /* שורות נושא בדף הראשי – לפי ההגדרות ב-config.js */
+  function shelves(show) {
+    var box = document.getElementById("shelves");
+    if (!box) return;
+    var cfg = S.homeRows || {}, min = cfg.minItems || 3, html = "";
+    if (show) {
+      (cfg.rows || []).forEach(function (r) {
+        var items = P.filter(function (p) {
+          return (!r.brand || p.brand === r.brand) && (!r.category || p.category === r.category) &&
+            (!r.priceType || p.priceType === r.priceType);
+        });
+        if (items.length < min) return;
+        items.sort(function (a, b) {
+          return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || String(b.added).localeCompare(String(a.added));
+        });
+        var u = new URLSearchParams();
+        if (r.brand) u.set("brand", r.brand); if (r.category) u.set("cat", r.category); if (r.priceType) u.set("type", r.priceType);
+        html += '<section class="shelf" aria-label="' + esc(r.title) + '"><div class="shelf-head"><h2>' + esc(r.title) + "</h2>" +
+          '<a href="index.html?' + u + '">הצגת הכול (' + items.length + ") ←</a></div>" +
+          '<div class="strip">' + items.slice(0, 8).map(card).join("") + "</div></section>";
+      });
+    }
+    box.innerHTML = html;
+    box.hidden = !html;
+  }
+
   function catalog() {
     var q = document.getElementById("f-q"), br = document.getElementById("f-brand"),
       cat = document.getElementById("f-cat"), typ = document.getElementById("f-type"),
@@ -233,6 +259,7 @@
         '<p>ייתכן שיש לנו בדיוק את מה שאתם מחפשים, ופשוט עוד לא העלינו אותו.</p>' +
         '<a class="btn btn-navy" href="contact.html">ספרו לנו מה אתם מחפשים</a></div>';
       count.textContent = list.length + " פריטים";
+      shelves(!(term || br.value || cat.value || typ.value));
       var u = new URLSearchParams();
       if (q.value) u.set("q", q.value); if (br.value) u.set("brand", br.value);
       if (cat.value) u.set("cat", cat.value); if (typ.value) u.set("type", typ.value);

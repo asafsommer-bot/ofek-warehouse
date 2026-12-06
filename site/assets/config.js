@@ -29,5 +29,18 @@ window.SITE = {
   // מדידה – נטען רק אחרי הסכמת המבקר לעוגיות. להשאיר ריק עד שיהיו מזהים.
   googleAnalyticsId: "",             // למשל G-XXXXXXX
   metaPixelId: "",
-  lastUpdated: "דצמבר 2026"
+  lastUpdated: "דצמבר 2026",
+  // שורות נושא בדף הראשי (מוצגות רק כשאין חיפוש/סינון). שורה מופיעה רק אם יש בה לפחות minItems פריטים.
+  // סינון אפשרי לפי: brand (יצרן), category (קטגוריה), priceType (סוג מחיר). אפשר להוסיף/למחוק/לשנות סדר.
+  homeRows: {
+    minItems: 2,
+    rows: [
+      { title: "מציאונים", priceType: "מציאון" },
+      { title: "Victron Energy", brand: "Victron Energy" },
+      { title: "חלקי חילוף ל-Bavaria", brand: "Bavaria Yachts" },
+      { title: "חלקי חילוף", category: "חלקי חילוף" },
+      { title: "מערכות שמע – Fusion", brand: "Fusion" },
+      { title: "ציוד בטיחות", category: "ציוד בטיחות" }
+    ]
+  }
 };
