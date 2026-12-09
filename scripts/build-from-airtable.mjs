@@ -76,8 +76,8 @@ async function main() {
     }
     products.push({
       id: f[F.id], name: f[F.name], nameEn: f[F.nameEn] || "", brand: f[F.brand] || "כללי",
-      // בלי סוג מחיר: אם יש מחיר – "מחיר מיוחד", אחרת "מחיר לפי פנייה"
-      category: f[F.category] || "שונות", priceType: f[F.priceType] || (f[F.price] != null ? "מחיר מיוחד" : "מחיר לפי פנייה"),
+      // בלי סוג מחיר: אם יש מחיר – "מחיר רגיל" (מחיר אחד, בלי הנחה), אחרת "מחיר לפי פנייה"
+      category: f[F.category] || "שונות", priceType: f[F.priceType] || (f[F.price] != null ? "מחיר רגיל" : "מחיר לפי פנייה"),
       listPrice: f[F.listPrice] ?? null, price: f[F.price] ?? null, condition: f[F.condition] || "",
       warranty: f[F.warranty] || "", partNumber: f[F.partNumber] || "", description: f[F.description] || "",
       fits: f[F.fits] || "", makerUrl: f[F.makerUrl] || "", images, featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)

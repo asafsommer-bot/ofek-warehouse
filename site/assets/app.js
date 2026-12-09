@@ -27,8 +27,8 @@
       return '<span class="on-request">מחיר לפי פנייה</span>';
     }
     var h = '<span class="price">' + money(p.price) + "</span>";
-    // מחיר מחירון מוצג מחוק בכל פריט שיש לו כזה (גם במציאון). מציאון בלי מחיר מחירון – רק מחיר.
-    if (p.listPrice && p.listPrice > p.price) {
+    // מחיר מחירון מוצג מחוק בכל פריט שיש לו כזה (גם במציאון), חוץ מ"מחיר רגיל" – שם מוצג רק המחיר.
+    if (p.priceType !== "מחיר רגיל" && p.listPrice && p.listPrice > p.price) {
       var pct = Math.round((1 - p.price / p.listPrice) * 100);
       h += '<span class="price-list"><span class="sr-only">במקום </span>' + money(p.listPrice) + "</span>";
       h += '<span class="save">חיסכון של ' + pct + "% ממחיר המחירון</span>";
