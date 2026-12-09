@@ -27,7 +27,8 @@
       return '<span class="on-request">מחיר לפי פנייה</span>';
     }
     var h = '<span class="price">' + money(p.price) + "</span>";
-    if (p.priceType === "מחיר מיוחד" && p.listPrice && p.listPrice > p.price) {
+    // מחיר מחירון מוצג מחוק בכל פריט שיש לו כזה (גם במציאון). מציאון בלי מחיר מחירון – רק מחיר.
+    if (p.listPrice && p.listPrice > p.price) {
       var pct = Math.round((1 - p.price / p.listPrice) * 100);
       h += '<span class="price-list"><span class="sr-only">במקום </span>' + money(p.listPrice) + "</span>";
       h += '<span class="save">חיסכון של ' + pct + "% ממחיר המחירון</span>";
@@ -296,6 +297,8 @@
       ["מתאים לדגמים", p.fits],
       ["מספר פריט", p.id]
     ].filter(function (r) { return r[1]; });
+    var makerLink = /^https:\/\//.test(p.makerUrl || "") ?
+      '<p class="maker-link"><a href="' + esc(p.makerUrl) + '" target="_blank" rel="noopener nofollow">לפרטים נוספים באתר היצרן ↗</a></p>' : "";
 
     root.innerHTML =
       '<nav class="crumbs" aria-label="מיקום באתר"><a href="index.html">כל הפריטים</a> › ' +
@@ -310,7 +313,8 @@
       '<div class="tags">' + (p.priceType === "מציאון" ? '<span class="tag find">מציאון</span>' : "") + "</div>" +
       "<h1>" + esc(p.name) + "</h1>" +
       (p.nameEn ? '<p class="en" lang="en">' + esc(p.nameEn) + "</p>" : "") +
-      (p.description ? "<p>" + esc(p.description) + "</p>" : "") +
+      (p.description ? '<p class="desc">' + esc(p.description) + "</p>" : "") +
+      makerLink +
       '<div class="price-box">' + priceHtml(p, true) + "</div>" +
       '<table class="specs"><caption class="sr-only">פרטי הפריט</caption><tbody>' +
       rows.map(function (r) { return '<tr><th scope="row">' + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") +

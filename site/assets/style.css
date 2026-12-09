@@ -203,3 +203,9 @@ a:hover { color: var(--navy-deep); }
 .cookie .btn { padding: 9px 16px; font-size: 15px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* קישור לעמוד המוצר באתר היצרן */
+.product .desc { white-space: pre-line; }
+.maker-link { margin: -4px 0 16px; font-size: .95rem; }
+.maker-link a { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+.maker-link a:hover, .maker-link a:focus-visible { color: var(--navy-deep); }
