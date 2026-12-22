@@ -147,6 +147,10 @@ a:hover { color: var(--navy-deep); }
 .product .en { color: var(--muted); direction: ltr; text-align: right; margin: 0 0 12px; }
 .product .price-box { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; margin: 14px 0; }
 .product .price { font-size: 30px; }
+.from { font-size: 15px; color: var(--muted); font-weight: 600; margin-inline-end: 4px; }
+.size-pick { margin-bottom: 14px; }
+.size-pick label { display: block; font-weight: 700; margin-bottom: 4px; }
+.size-pick select { width: 100%; max-width: 360px; font: inherit; font-size: 17px; padding: 10px; border: 1px solid #C5CCD4; border-radius: var(--radius); background: var(--white); color: var(--ink); }
 .specs { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 16px; }
 .specs th, .specs td { text-align: right; padding: 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .specs th { color: var(--muted); font-weight: 600; width: 38%; }

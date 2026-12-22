@@ -26,7 +26,7 @@
     if (p.priceType === "מחיר לפי פנייה" || p.price == null) {
       return '<span class="on-request">מחיר לפי פנייה</span>';
     }
-    var h = '<span class="price">' + money(p.price) + "</span>";
+    var h = (p.fromPrice ? '<span class="from">החל מ־</span>' : "") + '<span class="price">' + money(p.price) + "</span>";
     // מחיר מחירון מוצג מחוק בכל פריט שיש לו כזה (גם במציאון), חוץ מ"מחיר רגיל" – שם מוצג רק המחיר.
     if (p.priceType !== "מחיר רגיל" && p.listPrice && p.listPrice > p.price) {
       var pct = Math.round((1 - p.price / p.listPrice) * 100);
@@ -175,6 +175,7 @@
     var tags = "";
     if (p.priceType === "מציאון") tags += '<span class="tag find">מציאון</span>';
     if (p.condition) tags += '<span class="tag">' + esc(p.condition) + "</span>";
+    if (p.variants) tags += '<span class="tag">' + p.variants.length + " גדלים</span>";
     return (
       '<article class="card">' +
       '<div class="img"><img src="' + esc(img(p)) + '" alt="" loading="lazy"></div>' +
@@ -245,7 +246,8 @@
         if (cat.value && p.category !== cat.value) return false;
         if (typ.value && p.priceType !== typ.value) return false;
         if (term) {
-          var hay = norm([p.name, p.nameEn, p.brand, p.partNumber, p.description, p.fits, p.category].join(" "));
+          var hay = norm([p.name, p.nameEn, p.brand, p.partNumber, p.description, p.fits, p.category]
+            .concat((p.variants || []).map(function (v) { return v.name + " " + v.partNumber; })).join(" "));
           return term.split(/\s+/).every(function (t) { return hay.indexOf(t) > -1; });
         }
         return true;
@@ -277,12 +279,35 @@
   /* ---------- עמוד מוצר ---------- */
   function product() {
     var id = Number(new URLSearchParams(location.search).get("id"));
-    var p = P.filter(function (x) { return x.id === id; })[0];
+    // פריט עם כמה גדלים: הקישור יכול להיות של כל אחד מהגדלים
+    var g = P.filter(function (x) {
+      return x.id === id || (x.variants || []).some(function (v) { return v.id === id; });
+    })[0];
     var root = document.getElementById("product");
-    if (!p) {
+    if (!g) {
       root.innerHTML = '<div class="empty"><h1>הפריט לא נמצא</h1><p>ייתכן שהפריט כבר נמכר.</p><a class="btn btn-navy" href="index.html">לכל הפריטים</a></div>';
       return;
     }
+    drawProduct(root, g, g.variants ? g.variants.filter(function (v) { return v.id === id; })[0] : g);
+  }
+
+  function sizePicker(g, p) {
+    if (!g.variants) return "";
+    return '<div class="size-pick"><label for="size">בחירת גודל</label><select id="size">' + g.variants.map(function (v) {
+      var price = v.price != null && v.priceType !== "מחיר לפי פנייה" ? " | " + money(v.price) : "";
+      return '<option value="' + v.id + '"' + (v.id === p.id ? " selected" : "") + ">" + esc(v.size + price) + "</option>";
+    }).join("") + "</select></div>";
+  }
+
+  function specRows(text) {
+    return String(text || "").split(/\r?\n/).map(function (l) {
+      var i = l.indexOf(":");
+      return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : ["", ""];
+    });
+  }
+
+  // g = הפריט כפי שהוא בקטלוג, p = הגודל שנבחר (או אותו פריט, אם אין גדלים)
+  function drawProduct(root, g, p) {
     document.title = p.name + " | " + S.name;
     var url = location.href.split("#")[0];
     var msg = "שלום, אני מתעניין/ת בפריט מהמחסן של אופק יאכטות:\n" + p.name +
@@ -294,16 +319,15 @@
       ["קטגוריה", p.category],
       ["מצב", p.condition],
       ["אחריות", p.warranty],
-      ["מתאים לדגמים", p.fits],
-      ["מספר פריט", p.id]
-    ].filter(function (r) { return r[1]; });
+      ["מתאים לדגמים", p.fits]
+    ].concat(specRows(p.specs), [["מספר פריט", p.id]]).filter(function (r) { return r[1]; });
     var makerLink = /^https:\/\//.test(p.makerUrl || "") ?
       '<p class="maker-link"><a href="' + esc(p.makerUrl) + '" target="_blank" rel="noopener nofollow">לפרטים נוספים באתר היצרן ↗</a></p>' : "";
 
     root.innerHTML =
       '<nav class="crumbs" aria-label="מיקום באתר"><a href="index.html">כל הפריטים</a> › ' +
       (p.category ? '<a href="index.html?cat=' + encodeURIComponent(p.category) + '">' + esc(p.category) + "</a> › " : "") +
-      "<span>" + esc(p.name) + "</span></nav>" +
+      "<span>" + esc(g.name) + "</span></nav>" +
       '<div class="product">' +
       '<div class="gallery"><div class="main"><img id="main-img" src="' + esc(images[0]) + '" alt="' + esc(p.name) + '"></div>' +
       (images.length > 1 ? '<div class="thumbs">' + images.map(function (src, i) {
@@ -311,13 +335,13 @@
       }).join("") + "</div>" : "") + "</div>" +
       "<div>" +
       '<div class="tags">' + (p.priceType === "מציאון" ? '<span class="tag find">מציאון</span>' : "") + "</div>" +
-      "<h1>" + esc(p.name) + "</h1>" +
+      "<h1>" + esc(g.name) + "</h1>" +
       (p.nameEn ? '<p class="en" lang="en">' + esc(p.nameEn) + "</p>" : "") +
       (p.description ? '<p class="desc">' + esc(p.description) + "</p>" : "") +
       makerLink +
-      '<div class="price-box">' + priceHtml(p, true) + "</div>" +
+      '<div class="price-box">' + sizePicker(g, p) + '<div aria-live="polite">' + priceHtml(p, true) + "</div></div>" +
       '<table class="specs"><caption class="sr-only">פרטי הפריט</caption><tbody>' +
-      rows.map(function (r) { return '<tr><th scope="row">' + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
+      rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
       "</tbody></table>" +
       '<div class="actions">' +
       '<a class="btn btn-wa" href="' + waLink(msg) + '" target="_blank" rel="noopener">' +
@@ -328,6 +352,13 @@
       '<p class="note">המלאי באתר אינו מתעדכן באופן שוטף, ולכן ייתכן שפריט כבר אינו זמין. יש לוודא זמינות מול הצוות.</p>' +
       "</div></div>";
 
+    var size = document.getElementById("size");
+    if (size) size.addEventListener("change", function () {
+      var v = g.variants.filter(function (x) { return x.id === Number(size.value); })[0];
+      history.replaceState(null, "", location.pathname + "?id=" + v.id);
+      drawProduct(root, g, v);
+      document.getElementById("size").focus();
+    });
     root.querySelectorAll(".thumbs button").forEach(function (b) {
       b.addEventListener("click", function () {
         document.getElementById("main-img").src = b.getAttribute("data-src");

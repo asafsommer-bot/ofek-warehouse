@@ -16,7 +16,7 @@ const F = {
   imageUse: "מה לעשות עם התמונה", brand: "יצרן", category: "קטגוריה",
   priceType: "סוג מחיר", listPrice: "מחיר מחירון", price: "מחיר", condition: "מצב",
   warranty: "אחריות", partNumber: 'מק"ט יצרן', nameEn: "שם באנגלית", description: "תיאור קצר",
-  fits: "מתאים לדגמים", makerUrl: "קישור לעמוד היצרן", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה"
+  fits: "מתאים לדגמים", makerUrl: "קישור לעמוד היצרן", group: "דף משותף לגדלים", size: "גודל", specs: "נתונים טכניים", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה"
 };
 
 async function fetchAll() {
@@ -49,6 +49,27 @@ async function download(url, path) {
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// פריטים עם אותו "דף משותף לגדלים" מתאחדים לדף אחד עם תפריט בחירת גודל. נשאר גודל אחד – דף רגיל.
+function groupSizes(items) {
+  const groups = new Map();
+  for (const p of items) if (p.group && p.size) groups.set(p.group, [...(groups.get(p.group) || []), p]);
+  const out = [];
+  for (const p of items) {
+    const g = p.size ? groups.get(p.group) : null;
+    if (!g || g.length < 2) { out.push(p); continue; }
+    if (g[0] !== p) continue; // הקבוצה כבר נוספה
+    const variants = [...g].sort((a, b) => a.size.localeCompare(b.size, "he", { numeric: true }));
+    const priced = variants.filter(v => v.price != null && v.priceType !== "מחיר לפי פנייה").sort((a, b) => a.price - b.price);
+    const cheapest = priced[0] || variants[0];
+    out.push({
+      ...variants[0], name: p.group, priceType: cheapest.priceType, price: cheapest.price, listPrice: cheapest.listPrice,
+      fromPrice: priced.length > 0 && (priced.length < variants.length || priced.at(-1).price > cheapest.price),
+      featured: variants.some(v => v.featured), added: variants.map(v => v.added).sort().at(-1), variants
+    });
+  }
+  return out;
+}
+
 async function main() {
   const records = await fetchAll();
   const imgDir = join(SITE_DIR, "images");
@@ -58,7 +79,7 @@ async function main() {
   await mkdir(imgDir, { recursive: true });
   await mkdir(pDir, { recursive: true });
 
-  const products = [];
+  const items = [];
   for (const rec of records) {
     const f = rec.fields;
     if (!f[F.name] || f[F.id] == null) continue;
@@ -74,21 +95,23 @@ async function main() {
       try { await download(src, join(imgDir, file)); images.push(`images/${file}`); }
       catch (e) { console.warn(`Image failed for item ${f[F.id]}: ${e.message}`); }
     }
-    products.push({
+    items.push({
       id: f[F.id], name: f[F.name], nameEn: f[F.nameEn] || "", brand: f[F.brand] || "כללי",
       // בלי סוג מחיר: אם יש מחיר – "מחיר רגיל" (מחיר אחד, בלי הנחה), אחרת "מחיר לפי פנייה"
       category: f[F.category] || "שונות", priceType: f[F.priceType] || (f[F.price] != null ? "מחיר רגיל" : "מחיר לפי פנייה"),
       listPrice: f[F.listPrice] ?? null, price: f[F.price] ?? null, condition: f[F.condition] || "",
       warranty: f[F.warranty] || "", partNumber: f[F.partNumber] || "", description: f[F.description] || "",
-      fits: f[F.fits] || "", makerUrl: f[F.makerUrl] || "", images, featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)
+      fits: f[F.fits] || "", makerUrl: f[F.makerUrl] || "", group: (f[F.group] || "").trim(), size: (f[F.size] || "").trim(), specs: f[F.specs] || "", images, featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)
     });
   }
+
+  const products = groupSizes(items);
 
   await writeFile(join(SITE_DIR, "data", "products.js"),
     "// קובץ זה נוצר אוטומטית מתוך Airtable – לא לערוך ידנית.\nwindow.PRODUCTS = " + JSON.stringify(products) + ";\n");
 
   // עמודי שיתוף לכל פריט (תצוגה יפה בפייסבוק ובוואטסאפ) – מפנים לעמוד המוצר
-  for (const p of products) {
+  for (const p of items) {
     const target = `../product.html?id=${p.id}`;
     const image = p.images[0] && SITE_URL ? `${SITE_URL}/${p.images[0]}` : "";
     const priceText = p.price != null && p.priceType !== "מחיר לפי פנייה" ? ` – ₪${p.price.toLocaleString("he-IL")}` : "";
