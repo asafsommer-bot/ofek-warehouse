@@ -16,7 +16,7 @@ const F = {
   imageUse: "מה לעשות עם התמונה", brand: "יצרן", category: "קטגוריה",
   priceType: "סוג מחיר", listPrice: "מחיר מחירון", price: "מחיר", condition: "מצב",
   warranty: "אחריות", partNumber: 'מק"ט יצרן', nameEn: "שם באנגלית", description: "תיאור קצר",
-  fits: "מתאים לדגמים", makerUrl: "קישור לעמוד היצרן", group: "דף משותף לגדלים", size: "גודל", specs: "נתונים טכניים", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה"
+  fits: "מתאים לדגמים", makerUrl: "קישור לעמוד היצרן", group: "דף משותף לגדלים", size: "גודל", specs: "נתונים טכניים", promo: "הודעת מבצע", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה"
 };
 
 async function fetchAll() {
@@ -101,7 +101,7 @@ async function main() {
       category: f[F.category] || "שונות", priceType: f[F.priceType] || (f[F.price] != null ? "מחיר רגיל" : "מחיר לפי פנייה"),
       listPrice: f[F.listPrice] ?? null, price: f[F.price] ?? null, condition: f[F.condition] || "",
       warranty: f[F.warranty] || "", partNumber: f[F.partNumber] || "", description: f[F.description] || "",
-      fits: f[F.fits] || "", makerUrl: f[F.makerUrl] || "", group: (f[F.group] || "").trim(), size: (f[F.size] || "").trim(), specs: f[F.specs] || "", images, featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)
+      fits: f[F.fits] || "", makerUrl: f[F.makerUrl] || "", group: (f[F.group] || "").trim(), size: (f[F.size] || "").trim(), specs: f[F.specs] || "", promo: (f[F.promo] || "").trim(), images, featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)
     });
   }
 

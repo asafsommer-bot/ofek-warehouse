@@ -172,7 +172,7 @@
 
   /* ---------- קטלוג ---------- */
   function card(p) {
-    var tags = "";
+    var tags = p.promo ? '<span class="tag promo-tag">' + esc(p.promo.split(/\r?\n/)[0]) + "</span>" : "";
     if (p.priceType === "מציאון") tags += '<span class="tag find">מציאון</span>';
     if (p.condition) tags += '<span class="tag">' + esc(p.condition) + "</span>";
     if (p.variants) tags += '<span class="tag">' + p.variants.length + " גדלים</span>";
@@ -299,6 +299,13 @@
     }).join("") + "</select></div>";
   }
 
+  // הודעת מבצע: שורה ראשונה כותרת, השאר פירוט
+  function promoHtml(p) {
+    if (!p.promo) return "";
+    var lines = p.promo.split(/\r?\n/);
+    return '<p class="promo"><strong>' + esc(lines[0]) + "</strong>" + esc(lines.slice(1).join(" ")) + "</p>";
+  }
+
   function specRows(text) {
     return String(text || "").split(/\r?\n/).map(function (l) {
       var i = l.indexOf(":");
@@ -339,7 +346,7 @@
       (p.nameEn ? '<p class="en" lang="en">' + esc(p.nameEn) + "</p>" : "") +
       (p.description ? '<p class="desc">' + esc(p.description) + "</p>" : "") +
       makerLink +
-      '<div class="price-box">' + sizePicker(g, p) + '<div aria-live="polite">' + priceHtml(p, true) + "</div></div>" +
+      '<div class="price-box">' + promoHtml(p) + sizePicker(g, p) + '<div aria-live="polite">' + priceHtml(p, true) + "</div></div>" +
       '<table class="specs"><caption class="sr-only">פרטי הפריט</caption><tbody>' +
       rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
       "</tbody></table>" +
