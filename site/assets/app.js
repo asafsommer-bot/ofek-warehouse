@@ -303,7 +303,7 @@
   function promoHtml(p) {
     if (!p.promo) return "";
     var lines = p.promo.split(/\r?\n/);
-    return '<p class="promo"><strong>' + esc(lines[0]) + "</strong>" + esc(lines.slice(1).join(" ")) + "</p>";
+    return '<p class="promo"><strong>' + esc(lines[0]) + "</strong>" + lines.slice(1).map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("") + "</p>";
   }
 
   function specRows(text) {

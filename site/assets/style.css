@@ -151,6 +151,7 @@ a:hover { color: var(--navy-deep); }
 .size-pick { margin-bottom: 14px; }
 .promo { margin: 0 0 16px; padding: 10px 14px; background: var(--gold-soft); border: 1px solid #DDC6A0; border-radius: var(--radius); }
 .promo strong { display: block; color: var(--navy); font-size: 18px; }
+.promo span { display: block; margin-top: 4px; }
 .tag.promo-tag { background: var(--navy); border-color: var(--navy); color: #fff; }
 .size-pick label { display: block; font-weight: 700; margin-bottom: 4px; }
 .size-pick select { width: 100%; max-width: 360px; font: inherit; font-size: 17px; padding: 10px; border: 1px solid #C5CCD4; border-radius: var(--radius); background: var(--white); color: var(--ink); }
