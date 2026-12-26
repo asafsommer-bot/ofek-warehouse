@@ -173,9 +173,9 @@
   /* ---------- קטלוג ---------- */
   function card(p) {
     var tags = p.promo ? '<span class="tag promo-tag">' + esc(p.promo.split(/\r?\n/)[0]) + "</span>" : "";
-    if (p.priceType === "מציאון") tags += '<span class="tag find">מציאון</span>';
+    if (p.priceType === "מציאון" && (!p.variants || p.variants.every(function (v) { return v.priceType === "מציאון"; }))) tags += '<span class="tag find">מציאון</span>';
     if (p.condition) tags += '<span class="tag">' + esc(p.condition) + "</span>";
-    if (p.variants) tags += '<span class="tag">' + p.variants.length + " גדלים</span>";
+    if (p.variants) tags += '<span class="tag">' + p.variants.length + " דגמים</span>";
     return (
       '<article class="card">' +
       '<div class="img"><img src="' + esc(img(p)) + '" alt="" loading="lazy"></div>' +
@@ -293,7 +293,7 @@
 
   function sizePicker(g, p) {
     if (!g.variants) return "";
-    return '<div class="size-pick"><label for="size">בחירת גודל</label><select id="size">' + g.variants.map(function (v) {
+    return '<div class="size-pick"><label for="size">בחירת דגם</label><select id="size">' + g.variants.map(function (v) {
       var price = v.price != null && v.priceType !== "מחיר לפי פנייה" ? " | " + money(v.price) : "";
       return '<option value="' + v.id + '"' + (v.id === p.id ? " selected" : "") + ">" + esc(v.size + price) + "</option>";
     }).join("") + "</select></div>";

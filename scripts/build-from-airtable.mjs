@@ -64,6 +64,7 @@ function groupSizes(items) {
     out.push({
       ...variants[0], name: p.group, priceType: cheapest.priceType, price: cheapest.price, listPrice: cheapest.listPrice,
       fromPrice: priced.length > 0 && (priced.length < variants.length || priced.at(-1).price > cheapest.price),
+      condition: variants.every(v => v.condition === variants[0].condition) ? variants[0].condition : "",
       featured: variants.some(v => v.featured), added: variants.map(v => v.added).sort().at(-1), variants
     });
   }
