@@ -55,7 +55,7 @@
     var head = document.getElementById("site-header");
     if (head) {
       head.innerHTML =
-        '<div class="topbar"><div class="wrap"><span>עדכונים, יאכטות חדשות ופריטים מהמחסן – ישירות למייל</span>' +
+        '<div class="topbar"><div class="wrap"><span>עדכונים על יאכטות חדשות ויד שניה ומבצעים מיוחדים – ישירות למייל</span>' +
         '<button type="button" data-open-newsletter>להצטרפות לניוזלטר</button></div></div>' +
         '<header class="header"><div class="wrap">' +
         '<a class="brand" href="index.html" aria-label="' + esc(S.name) + ' – דף הבית"><img src="assets/logo.png" alt="" width="176" height="53"><span class="brand-sep" aria-hidden="true"></span><strong>המחסן</strong></a>' +

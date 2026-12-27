@@ -31,7 +31,7 @@ export function metaDescription(g, p) {
   // השורה הראשונה של התיאור (בדרך כלל המשפט שמסביר מה המוצר), ואם אין תיאור – שם, שם באנגלית ויצרן
   const first = String(p.description || "").split(/\r?\n/).find(l => l.trim()) || "";
   const base = first || [g.name, p.nameEn, brandOf(p)].filter(Boolean).join(" · ");
-  return clip(`${clip(base, 115)} ${price}איסוף עצמי ממרינה הרצליה.`, 160);
+  return clip(`${clip(base, 115)} ${price}מחפשים משהו ולא מצאתם? דברו איתנו!`, 160);
 }
 
 function specRows(text) {
