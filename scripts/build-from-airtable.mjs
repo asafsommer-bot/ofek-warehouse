@@ -2,6 +2,8 @@
 // רץ אוטומטית ב-GitHub Actions. דורש משתנה סביבה AIRTABLE_TOKEN (קריאה בלבד).
 import { mkdir, writeFile, rm, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { readdir } from "node:fs/promises";
+import { renderProductPage, pageFile } from "./product-page.mjs";
 
 const BASE = "appmt0x77NKMTiqbX";
 const TABLE = "tblEVIOdaDgSgOmtI";
@@ -108,30 +110,35 @@ async function main() {
 
   const products = groupSizes(items);
 
+  // PAGES = יש דף סטטי לכל פריט (item-<id>.html). בתצוגה מקומית בלי בנייה הקישורים נשארים product.html?id=
   await writeFile(join(SITE_DIR, "data", "products.js"),
-    "// קובץ זה נוצר אוטומטית מתוך Airtable – לא לערוך ידנית.\nwindow.PRODUCTS = " + JSON.stringify(products) + ";\n");
+    "// קובץ זה נוצר אוטומטית מתוך Airtable – לא לערוך ידנית.\nwindow.PAGES = true;\nwindow.PRODUCTS = " + JSON.stringify(products) + ";\n");
 
-  // עמודי שיתוף לכל פריט (תצוגה יפה בפייסבוק ובוואטסאפ) – מפנים לעמוד המוצר
-  for (const p of items) {
-    const target = `../product.html?id=${p.id}`;
-    const image = p.images[0] && SITE_URL ? `${SITE_URL}/${p.images[0]}` : "";
-    const priceText = p.price != null && p.priceType !== "מחיר לפי פנייה" ? ` – ₪${p.price.toLocaleString("he-IL")}` : "";
-    await writeFile(join(pDir, `${p.id}.html`), `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
-<title>${esc(p.name)} | המחסן של אופק יאכטות</title>
-<meta property="og:title" content="${esc(p.name + priceText)}">
-<meta property="og:description" content="${esc(p.description || "מהמחסן של אופק יאכטות")}">
-${image ? `<meta property="og:image" content="${esc(image)}">` : ""}
-<meta property="og:locale" content="he_IL">
-<meta http-equiv="refresh" content="0; url=${target}"><link rel="canonical" href="${target}"></head>
-<body><a href="${target}">${esc(p.name)}</a></body></html>`);
+  // דף SEO לכל פריט – בכל בנייה, לכל פריט שפורסם (גם לכל דגם בדף משותף; ה-canonical מצביע על הדף הראשי)
+  for (const old of await readdir(SITE_DIR)) if (/^item-\d+\.html$/.test(old)) await rm(join(SITE_DIR, old));
+  const template = await readFile(join(SITE_DIR, "product.html"), "utf8");
+  const base = SITE_URL || ".";
+  for (const g of products) {
+    for (const p of g.variants || [g]) {
+      await writeFile(join(SITE_DIR, pageFile(p.id)), renderProductPage(template, g, p, base));
+      // קישורי שיתוף ישנים (p/<id>.html) – מפנים לדף החדש
+      const target = `../${pageFile(p.id)}`;
+      await writeFile(join(pDir, `${p.id}.html`), `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>${esc(g.name)} | המחסן של אופק יאכטות</title><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${target}"><link rel="canonical" href="${esc(base + "/" + pageFile(g.id))}"></head>
+<body><a href="${target}">${esc(g.name)}</a></body></html>`);
+    }
   }
 
-  // מפת אתר לגוגל
+  // מפת אתר ו-robots לגוגל – רק הדפים הראשיים (לא דגמים כפולים ולא עמודים משפטיים)
   if (SITE_URL) {
-    const urls = ["", "contact.html", ...products.map(p => `product.html?id=${p.id}`)];
+    const today = new Date().toISOString().slice(0, 10);
+    const urls = [["", today], ["contact.html", ""], ...products.map(p => [pageFile(p.id), p.added])];
     await writeFile(join(SITE_DIR, "sitemap.xml"),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-      urls.map(u => `<url><loc>${esc(SITE_URL + "/" + u)}</loc></url>`).join("\n") + "\n</urlset>\n");
+      urls.map(([u, d]) => `<url><loc>${esc(SITE_URL + "/" + u)}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}</url>`).join("\n") + "\n</urlset>\n");
+    await writeFile(join(SITE_DIR, "robots.txt"),
+      `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
   }
   console.log(`Built ${products.length} products.`);
 }

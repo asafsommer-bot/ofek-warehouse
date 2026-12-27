@@ -20,6 +20,8 @@
     return "mailto:" + S.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
   }
   var PLACEHOLDER = "assets/placeholder.svg";
+  // דף סטטי לכל פריט (נוצר בבנייה). בתצוגה מקומית בלי בנייה – product.html?id=
+  function itemUrl(id) { return window.PAGES ? "item-" + id + ".html" : "product.html?id=" + id; }
   function img(p) { return p.images && p.images.length ? p.images[0] : PLACEHOLDER; }
 
   function priceHtml(p, big) {
@@ -131,39 +133,74 @@
   }
 
   /* ---------- עוגיות ומדידה ---------- */
+  // אירועים שקרו לפני האישור נשלחים ברגע שהמבקר מאשר (באותו ביקור)
+  var trackingOn = false, pendingEvents = [];
+  function track(gaName, gaParams, fbName, fbParams) {
+    if (!trackingOn) { pendingEvents.push([gaName, gaParams, fbName, fbParams]); return; }
+    if (window.gtag && gaName) window.gtag("event", gaName, gaParams || {});
+    if (window.fbq && fbName) window.fbq("track", fbName, fbParams || {});
+  }
   function loadTracking() {
+    if (trackingOn) return;
+    trackingOn = true;
     if (S.googleAnalyticsId) {
       var g = document.createElement("script");
       g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + S.googleAnalyticsId;
       document.head.appendChild(g);
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
-      window.gtag("js", new Date()); window.gtag("config", S.googleAnalyticsId, { anonymize_ip: true });
+      window.gtag("js", new Date()); window.gtag("config", S.googleAnalyticsId);
     }
     if (S.metaPixelId) {
       !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
       window.fbq("init", S.metaPixelId); window.fbq("track", "PageView");
     }
+    pendingEvents.splice(0).forEach(function (e) { track.apply(null, e); });
+  }
+  // הפריט שבעמוד (אם יש) – נשלח עם כל לחיצה על וואטסאפ/מייל, כדי לדעת מאיזה פריט הגיעה הפנייה
+  var currentItem = null;
+  function itemParams() {
+    if (!currentItem) return { ga: {}, fb: {} };
+    var p = currentItem;
+    return {
+      ga: { item_id: String(p.id), item_name: p.name, item_brand: p.brand, item_category: p.category, currency: "ILS", value: p.price || 0 },
+      fb: { content_ids: [String(p.id)], content_type: "product", content_name: p.name, currency: "ILS", value: p.price || 0 }
+    };
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    var href = a.getAttribute("href"), ip = itemParams();
+    if (href.indexOf("https://wa.me/") === 0) track("click_whatsapp", ip.ga, "Contact", ip.fb);
+    else if (href.indexOf("mailto:") === 0) track("click_email", ip.ga, "Contact", ip.fb);
+  });
+
+  // סרגל העוגיות. אישור – נשמר, והסרגל לא חוזר. "לא עכשיו" – נשמר רק לביקור הזה, ובביקור הבא הסרגל יוצג שוב.
+  function sess(key, val) {
+    try { if (val === undefined) return sessionStorage.getItem(key); sessionStorage.setItem(key, val); } catch (e) { return null; }
   }
   function setupCookies() {
+    var C = S.cookieBar || {};
     var bar = document.createElement("div");
     bar.className = "cookie";
     bar.setAttribute("role", "region");
     bar.setAttribute("aria-label", "הודעה על עוגיות");
     bar.innerHTML =
-      '<div class="wrap"><p>אנחנו משתמשים בעוגיות לצורך מדידה ושיפור האתר ולפרסום ממוקד. אפשר לאשר או לסרב – האתר יעבוד בכל מקרה. <a href="privacy.html">פרטים נוספים</a></p>' +
-      '<div class="btns"><button type="button" class="btn btn-navy" data-c="yes">אישור</button><button type="button" class="btn btn-line" data-c="no">סירוב</button></div></div>';
+      '<div class="wrap"><p>' + esc(C.text || "אנחנו משתמשים בעוגיות לצורך מדידה ושיפור האתר ולפרסום ממוקד.") +
+      ' <a href="privacy.html">' + esc(C.link || "פרטים נוספים") + "</a></p>" +
+      '<div class="btns"><button type="button" class="btn btn-navy" data-c="yes">' + esc(C.yes || "אישור") + "</button>" +
+      '<button type="button" class="btn btn-line" data-c="no">' + esc(C.no || "לא עכשיו") + "</button></div></div>";
     document.body.appendChild(bar);
-    var choice = store("cookie_choice");
+    if (store("cookie_choice") === "no") { try { localStorage.removeItem("cookie_choice"); } catch (e) {} } // בחירה ישנה – שואלים שוב
     var needsBanner = S.googleAnalyticsId || S.metaPixelId;
-    if (choice === "yes") loadTracking();
-    else if (!choice && needsBanner) bar.classList.add("open");
+    if (store("cookie_choice") === "yes") loadTracking();
+    else if (needsBanner && !sess("cookie_no")) bar.classList.add("open");
     bar.addEventListener("click", function (e) {
       var c = e.target.getAttribute("data-c");
       if (!c) return;
-      store("cookie_choice", c);
       bar.classList.remove("open");
-      if (c === "yes") loadTracking();
+      if (c === "yes") { store("cookie_choice", "yes"); loadTracking(); }
+      else { sess("cookie_no", "1"); try { localStorage.removeItem("cookie_choice"); } catch (e2) {} }
     });
     document.querySelectorAll("[data-cookie-settings]").forEach(function (b) {
       b.addEventListener("click", function () { bar.classList.add("open"); bar.querySelector("button").focus(); });
@@ -180,7 +217,7 @@
       '<article class="card">' +
       '<div class="img"><img src="' + esc(img(p)) + '" alt="" loading="lazy"></div>' +
       '<div class="body"><div class="brand-line">' + esc(p.brand && p.brand !== "כללי" ? p.brand : "") + "</div>" +
-      '<h3><a class="cover" href="product.html?id=' + p.id + '"><span class="sr-only">' + esc(p.name) + "</span></a>" + esc(p.name) + "</h3>" +
+      '<h3><a class="cover" href="' + itemUrl(p.id) + '"><span class="sr-only">' + esc(p.name) + "</span></a>" + esc(p.name) + "</h3>" +
       '<div class="tags">' + tags + "</div>" +
       '<div class="price-row">' + priceHtml(p) + "</div></div></article>"
     );
@@ -278,7 +315,7 @@
 
   /* ---------- עמוד מוצר ---------- */
   function product() {
-    var id = Number(new URLSearchParams(location.search).get("id"));
+    var id = Number(document.body.getAttribute("data-id") || new URLSearchParams(location.search).get("id"));
     // פריט עם כמה גדלים: הקישור יכול להיות של כל אחד מהגדלים
     var g = P.filter(function (x) {
       return x.id === id || (x.variants || []).some(function (v) { return v.id === id; });
@@ -288,7 +325,13 @@
       root.innerHTML = '<div class="empty"><h1>הפריט לא נמצא</h1><p>ייתכן שהפריט כבר נמכר.</p><a class="btn btn-navy" href="index.html">לכל הפריטים</a></div>';
       return;
     }
-    drawProduct(root, g, g.variants ? g.variants.filter(function (v) { return v.id === id; })[0] : g);
+    // קישור ישן product.html?id= – עוברים לדף הקבוע של הפריט
+    if (window.PAGES && !document.body.getAttribute("data-id")) { location.replace(itemUrl(id)); return; }
+    var p0 = g.variants ? g.variants.filter(function (v) { return v.id === id; })[0] : g;
+    drawProduct(root, g, p0);
+    currentItem = p0;
+    var ip = itemParams();
+    track("view_item", { currency: "ILS", value: p0.price || 0, items: [ip.ga] }, "ViewContent", ip.fb);
   }
 
   function sizePicker(g, p) {
@@ -362,7 +405,8 @@
     var size = document.getElementById("size");
     if (size) size.addEventListener("change", function () {
       var v = g.variants.filter(function (x) { return x.id === Number(size.value); })[0];
-      history.replaceState(null, "", location.pathname + "?id=" + v.id);
+      history.replaceState(null, "", itemUrl(v.id));
+      currentItem = v;
       drawProduct(root, g, v);
       document.getElementById("size").focus();
     });
@@ -394,10 +438,10 @@
         (d.get("pn") ? 'מק"ט: ' + d.get("pn") + "\n" : "");
     }
     document.getElementById("send-wa").addEventListener("click", function () {
-      var m = compose(); if (m) window.open(waLink(m), "_blank", "noopener");
+      var m = compose(); if (m) { track("generate_lead", { method: "whatsapp" }, "Lead", {}); window.open(waLink(m), "_blank", "noopener"); }
     });
     document.getElementById("send-mail").addEventListener("click", function () {
-      var m = compose(); if (m) location.href = mailLink("מחפש/ת פריט", m);
+      var m = compose(); if (m) { track("generate_lead", { method: "email" }, "Lead", {}); location.href = mailLink("מחפש/ת פריט", m); }
     });
   }
 
