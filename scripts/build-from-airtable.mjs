@@ -3,7 +3,7 @@
 import { mkdir, writeFile, rm, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readdir } from "node:fs/promises";
-import { renderProductPage, pageFile } from "./product-page.mjs";
+import { renderProductPage, pageFile, catalogHtml } from "./product-page.mjs";
 
 const BASE = "appmt0x77NKMTiqbX";
 const TABLE = "tblEVIOdaDgSgOmtI";
@@ -129,6 +129,11 @@ async function main() {
 <body><a href="${target}">${esc(g.name)}</a></body></html>`);
     }
   }
+
+  // קישורים לכל הפריטים בתוך ה-HTML של דף הבית
+  const homeFile = join(SITE_DIR, "index.html");
+  const home = await readFile(homeFile, "utf8");
+  await writeFile(homeFile, home.replace('<div class="grid" id="grid"></div>', () => `<div class="grid" id="grid">${catalogHtml(products)}</div>`));
 
   // מפת אתר ו-robots לגוגל – רק הדפים הראשיים (לא דגמים כפולים ולא עמודים משפטיים)
   if (SITE_URL) {

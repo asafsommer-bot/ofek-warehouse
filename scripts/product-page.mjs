@@ -98,6 +98,11 @@ ${sizes}<div class="price-box">${price}</div>
 <p class="note">איסוף עצמי ממרינה הרצליה, בתיאום מראש. אין משלוחים.</p></div></div>`;
 }
 
+// כל הפריטים כקישורים רגילים בדף הבית – כדי שגוגל יגיע לכל פריט גם בלי JavaScript. app.js מחליף אותם בתצוגה המלאה.
+export function catalogHtml(products) {
+  return products.map(p => `<article class="card"><div class="img"><img src="${esc(p.images?.[0] || "assets/placeholder.svg")}" alt="${esc(p.name)}" loading="lazy"></div><div class="body"><div class="brand-line">${esc(brandOf(p))}</div><h3><a href="${pageFile(p.id)}">${esc(p.name)}</a></h3>${hasPrice(p) ? `<div class="price-row">${p.fromPrice ? "החל מ־" : ""}${money(p.price)}</div>` : ""}</div></article>`).join("\n");
+}
+
 // template = התוכן של site/product.html. g = הפריט בקטלוג, p = הדגם שהדף שלו (או אותו פריט).
 export function renderProductPage(template, g, p, siteUrl) {
   const canonical = `${siteUrl}/${pageFile(g.id)}`;
