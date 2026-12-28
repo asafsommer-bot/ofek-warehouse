@@ -358,7 +358,8 @@
 
   // g = הפריט כפי שהוא בקטלוג, p = הגודל שנבחר (או אותו פריט, אם אין גדלים)
   function drawProduct(root, g, p) {
-    document.title = p.name + " | " + S.name;
+    // בדף סטטי (item-X.html) נשארת הכותרת שנבנתה לגוגל
+    if (!document.body.getAttribute("data-id")) document.title = p.name + " | " + S.name;
     var url = location.href.split("#")[0];
     var msg = "שלום, אני מתעניין/ת בפריט מהמחסן של אופק יאכטות:\n" + p.name +
       (p.partNumber ? '\nמק"ט: ' + p.partNumber : "") + "\nפריט מס' " + p.id + "\n" + url;
