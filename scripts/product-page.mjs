@@ -45,7 +45,7 @@ function offer(v, url) {
   if (!hasPrice(v)) return null;
   return {
     "@type": "Offer", url, price: v.price, priceCurrency: "ILS",
-    availability: "https://schema.org/InStock",
+    availability: v.backorder ? "https://schema.org/BackOrder" : "https://schema.org/InStock",
     itemCondition: isUsed(v) ? "https://schema.org/UsedCondition" : "https://schema.org/NewCondition",
     seller: { "@type": "Organization", name: "אופק יאכטות" },
     ...(v.size ? { name: v.size } : {})

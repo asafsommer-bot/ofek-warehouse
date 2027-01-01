@@ -211,6 +211,7 @@
   function card(p) {
     var tags = p.promo ? '<span class="tag promo-tag">' + esc(p.promo.split(/\r?\n/)[0]) + "</span>" : "";
     if (p.priceType === "מציאון" && (!p.variants || p.variants.every(function (v) { return v.priceType === "מציאון"; }))) tags += '<span class="tag find">מציאון</span>';
+    if (p.backorder) tags += '<span class="tag order-tag">אזל – ניתן להזמין</span>';
     if (p.condition) tags += '<span class="tag">' + esc(p.condition) + "</span>";
     if (p.variants) tags += '<span class="tag">' + p.variants.length + " דגמים</span>";
     return (
@@ -385,7 +386,8 @@
         return '<button type="button" aria-pressed="' + (i === 0) + '" aria-label="תמונה ' + (i + 1) + '" data-src="' + esc(src) + '"><img src="' + esc(src) + '" alt=""></button>';
       }).join("") + "</div>" : "") + "</div>" +
       "<div>" +
-      '<div class="tags">' + (p.priceType === "מציאון" ? '<span class="tag find">מציאון</span>' : "") + "</div>" +
+      '<div class="tags">' + (p.priceType === "מציאון" ? '<span class="tag find">מציאון</span>' : "") +
+      (p.backorder ? '<span class="tag order-tag">אזל מהמלאי – ניתן להזמין</span>' : "") + "</div>" +
       "<h1>" + esc(g.name) + "</h1>" +
       (p.nameEn ? '<p class="en" lang="en">' + esc(p.nameEn) + "</p>" : "") +
       (p.description ? '<p class="desc">' + esc(p.description) + "</p>" : "") +
@@ -396,7 +398,7 @@
       "</tbody></table>" +
       '<div class="actions">' +
       '<a class="btn btn-wa" href="' + waLink(msg) + '" target="_blank" rel="noopener">' +
-      (p.priceType === "מחיר לפי פנייה" ? "לקבלת הצעת מחיר בוואטסאפ" : "מעוניין/ת – פנייה בוואטסאפ") + "</a>" +
+      (p.backorder ? "להזמנה בוואטסאפ" : p.priceType === "מחיר לפי פנייה" ? "לקבלת הצעת מחיר בוואטסאפ" : "מעוניין/ת – פנייה בוואטסאפ") + "</a>" +
       '<a class="btn btn-line" href="' + mailLink("פנייה לגבי: " + p.name, msg) + '">פנייה במייל</a>' +
       "</div>" +
       '<p class="note">איסוף עצמי ממרינה הרצליה, בתיאום מראש. אין משלוחים.</p>' +

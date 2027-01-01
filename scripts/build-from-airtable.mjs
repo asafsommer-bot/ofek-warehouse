@@ -18,7 +18,7 @@ const F = {
   imageUse: "מה לעשות עם התמונה", brand: "יצרן", category: "קטגוריה",
   priceType: "סוג מחיר", listPrice: "מחיר מחירון", price: "מחיר", condition: "מצב",
   warranty: "אחריות", partNumber: 'מק"ט יצרן', nameEn: "שם באנגלית", description: "תיאור קצר",
-  fits: "מתאים לדגמים", makerUrl: "קישור לעמוד היצרן", group: "דף משותף לגדלים", size: "גודל", specs: "נתונים טכניים", promo: "הודעת מבצע", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה"
+  fits: "מתאים לדגמים", makerUrl: "קישור לעמוד היצרן", group: "דף משותף לגדלים", size: "גודל", specs: "נתונים טכניים", promo: "הודעת מבצע", qty: "כמות במלאי", featured: "מומלץ בדף הבית", id: "מספר פריט", added: "תאריך הוספה", backorder: "אזל – ניתן להזמין"
 };
 
 async function fetchAll() {
@@ -86,7 +86,7 @@ async function main() {
   for (const rec of records) {
     const f = rec.fields;
     if (!f[F.name] || f[F.id] == null) continue;
-    if (typeof f[F.qty] === "number" && f[F.qty] <= 0) continue; // כמות 0 = לא מוצג
+    if (!f[F.backorder] && typeof f[F.qty] === "number" && f[F.qty] <= 0) continue; // כמות 0 = לא מוצג, אלא אם סומן "אזל – ניתן להזמין"
     const images = [];
     // תמונות יצרן תמיד ראשונות. הצילומים שלנו – אחריהן, אלא אם סומנו "לזיהוי בלבד" או "בלי תמונה".
     const use = f[F.imageUse] || "";
@@ -104,7 +104,7 @@ async function main() {
       category: f[F.category] || "שונות", priceType: f[F.priceType] || (f[F.price] != null ? "מחיר רגיל" : "מחיר לפי פנייה"),
       listPrice: f[F.listPrice] ?? null, price: f[F.price] ?? null, condition: f[F.condition] || "",
       warranty: f[F.warranty] || "", partNumber: f[F.partNumber] || "", description: f[F.description] || "",
-      fits: f[F.fits] || "", makerUrl: f[F.makerUrl] || "", group: (f[F.group] || "").trim(), size: (f[F.size] || "").trim(), specs: f[F.specs] || "", promo: (f[F.promo] || "").trim(), images, featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)
+      fits: f[F.fits] || "", makerUrl: f[F.makerUrl] || "", group: (f[F.group] || "").trim(), size: (f[F.size] || "").trim(), specs: f[F.specs] || "", promo: (f[F.promo] || "").trim(), images, backorder: !!f[F.backorder], featured: !!f[F.featured], added: (f[F.added] || "").slice(0, 10)
     });
   }
 
